@@ -50,6 +50,7 @@ describe("Supabase row mapping", () => {
       id: "c1",
       name: "Işık Saç Kliniği",
       slug: "isik",
+      join_code: "ISK123",
       primary_color: "#1F4E79",
       whatsapp: null,
       review_google_url: "https://g.page/r/x",

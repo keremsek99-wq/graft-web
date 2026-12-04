@@ -23,6 +23,7 @@ export const DEMO_CLINIC: Clinic = {
   id: "clinic-demo",
   name: "Demo Klinik",
   slug: "demo",
+  joinCode: "DEMO01",
   initials: "DK",
   primaryColor: "#1F4E79",
   whatsapp: "+90 555 000 00 00",

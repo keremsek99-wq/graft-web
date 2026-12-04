@@ -23,7 +23,7 @@ export class SupabaseRepository implements Repository {
     const supabase = await supabaseServer();
     const { data, error } = await supabase
       .from("clinics")
-      .select("id, name, slug, primary_color, whatsapp, review_google_url, review_trustpilot_url, default_language")
+      .select("id, name, slug, join_code, primary_color, whatsapp, review_google_url, review_trustpilot_url, default_language")
       .order("created_at")
       .limit(1)
       .maybeSingle<ClinicRow>();

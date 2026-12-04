@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { InviteBuilder } from "@/components/panel/InviteBuilder";
 import { getRepository } from "@/lib/data/repository";
+import { createInvite } from "../actions";
 import { getDictionary } from "../../i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -10,7 +11,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function InvitePage() {
   const { t } = await getDictionary();
-  const clinic = await getRepository().getClinic();
+  const repo = getRepository();
+  const clinic = await repo.getClinic();
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <header className="flex max-w-2xl flex-col gap-1">
@@ -19,9 +21,10 @@ export default async function InvitePage() {
       </header>
       <InviteBuilder
         clinicName={clinic.name}
-        clinicCode={`${clinic.slug.toUpperCase()}-4821`}
+        clinicCode={clinic.joinCode}
         domain={clinic.inviteDomain}
         defaultLanguage={clinic.defaultLanguage}
+        createInvite={repo.mode === "live" ? createInvite : undefined}
         labels={{ ...t.invite, copy: t.common.copy, copied: t.common.copied }}
       />
     </div>

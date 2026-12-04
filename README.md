@@ -16,7 +16,7 @@ GRAFT is the 12-month recovery app hair transplant clinics give their patients: 
 ```bash
 npm ci
 npm run dev        # http://localhost:3000 → /tr
-npm test           # domain tests (phase engine, shot schedule, attention rules, brand guard)
+npm test           # domain tests + row level security tests (PGlite, no Docker)
 npm run lint
 npm run typecheck
 npm run build
@@ -35,4 +35,25 @@ src/lib/domain/            phase engine, shot schedule, attention rules, dates
 src/lib/data/              Repository interface + fixtures
 src/lib/branding/          clinic colour guard (contrast, safety colours)
 src/lib/i18n/              tr / en dictionaries
+supabase/migrations/       Postgres schema, RLS policies, storage buckets
+supabase/tests/            RLS tests: run the real migrations in PGlite as each kind of user
 ```
+
+## Database (phase B)
+
+Supabase, EU (Frankfurt). Every patient-related table carries `clinic_id`, filled from the patient by a trigger, never from the client.
+
+| Who | Can see | Can change |
+|---|---|---|
+| Patient | own rows, own clinic's settings and text overrides | own procedure, sessions, photos, consents (grant / revoke), ratings, alerts |
+| Coordinator | own clinic's patients; photos only while consent (a) is active | invites, text overrides, alert resolution |
+| Owner | as coordinator + audit log | branding, staff, clinic logo |
+| Anonymous | nothing | referral click counter only |
+
+- Photos: private bucket `patient-photos/<clinic>/<patient>/<file>`; upload needs active consent (a). Revoking (a) cuts staff access at once.
+- Consents: versioned, server-timestamped, only revocation can change a row; grant and revoke go to `audit_log`.
+- Sign-up only through `redeem_invite(token)` or `join_clinic(code)`; no open patient insert.
+- Account deletion: deleting the auth user cascades all personal rows; `engagement_events` and referral counts stay with `patient_id = null`. The API route that also removes storage files comes with the panel/auth PR.
+- Ratings are never filtered by score (no review gating).
+
+Migrations reach the hosted project through `.github/workflows/db-migrate.yml` after a merge to main, once the repository variable `SUPABASE_ENABLED=true` and the secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID` are set.

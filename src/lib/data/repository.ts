@@ -1,22 +1,27 @@
 /**
- * Data access for the panel. Faz A reads fictional fixtures; Faz B adds a
- * Supabase implementation of the same interface (RLS-scoped by clinic_id).
+ * Data access for the panel. Demo mode reads fictional fixtures; live mode reads
+ * Supabase through the signed-in staff member's session (RLS on clinic_id).
+ * The landing page and the /demo patient mockup always use the demo data.
  */
 import { DEMO_TODAY } from "@/lib/domain/dates";
 import type { Clinic, Patient } from "@/lib/domain/types";
+import { IS_LIVE } from "@/lib/supabase/config";
 import { buildDemoPatients, DEMO_CLINIC } from "./fixtures";
+import { SupabaseRepository } from "./supabase-repository";
 
 export interface Repository {
-  today(): string;
+  readonly mode: "demo" | "live";
+  today(): Promise<string>;
   getClinic(): Promise<Clinic>;
   listPatients(): Promise<Patient[]>;
   getPatient(id: string): Promise<Patient | undefined>;
 }
 
 class FixtureRepository implements Repository {
+  readonly mode = "demo" as const;
   private readonly patients = buildDemoPatients(DEMO_TODAY);
 
-  today() {
+  async today() {
     return DEMO_TODAY;
   }
 
@@ -33,9 +38,18 @@ class FixtureRepository implements Repository {
   }
 }
 
-let instance: Repository | undefined;
+let demo: Repository | undefined;
+let live: Repository | undefined;
 
+/** Fictional data: landing page and the patient app demo. */
+export function getDemoRepository(): Repository {
+  demo ??= new FixtureRepository();
+  return demo;
+}
+
+/** The clinic panel: live data when Supabase is configured, otherwise the demo. */
 export function getRepository(): Repository {
-  instance ??= new FixtureRepository();
-  return instance;
+  if (!IS_LIVE) return getDemoRepository();
+  live ??= new SupabaseRepository();
+  return live;
 }

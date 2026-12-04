@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { LanguageSwitch } from "@/components/panel/LanguageSwitch";
-import { getRepository } from "@/lib/data/repository";
+import { getDemoRepository } from "@/lib/data/repository";
 import { formatDate } from "@/lib/domain/dates";
 import { fmt } from "@/lib/i18n";
 import { getDictionary } from "./i18n";
 
 export default async function Landing() {
   const { locale, t } = await getDictionary();
-  const today = getRepository().today();
+  const today = await getDemoRepository().today();
 
   const cards = [
     { href: `/${locale}/patients`, title: t.landing.panelTitle, desc: t.landing.panelDesc },

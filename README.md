@@ -56,4 +56,11 @@ Supabase, EU (Frankfurt). Every patient-related table carries `clinic_id`, fille
 - Account deletion: deleting the auth user cascades all personal rows; `engagement_events` and referral counts stay with `patient_id = null`. The API route that also removes storage files comes with the panel/auth PR.
 - Ratings are never filtered by score (no review gating).
 
+### Demo and live mode
+
+- **Demo** (no Supabase variables): fictional fixtures, no sign-in. Keep Vercel *Preview* deployments in this mode for sales demos.
+- **Live** (`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` set): panel pages need a staff sign-in with a 6-digit email code (`/[lang]/login`); `src/proxy.ts` refreshes the session and sends signed-out visitors to the sign-in page. Data comes from `SupabaseRepository`, scoped by RLS. The landing page and `/[lang]/demo` always use the demo data.
+- Staff accounts are not self-service: create the user in Supabase Auth, then add a `clinic_staff` row (owner or coordinator).
+- Supabase → Authentication → Email templates → Magic link: include `{{ .Token }}` so the email carries the 6-digit code.
+
 Migrations reach the hosted project through `.github/workflows/db-migrate.yml` after a merge to main, once the repository variable `SUPABASE_ENABLED=true` and the secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID` are set.

@@ -13,8 +13,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ReportsPage() {
   const { locale, t } = await getDictionary();
   const repo = getRepository();
-  const today = repo.today();
   const patients = await repo.listPatients();
+  const today = await repo.today();
 
   let taken = 0;
   let closed = 0;

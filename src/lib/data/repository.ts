@@ -4,7 +4,7 @@
  * The landing page and the /demo patient mockup always use the demo data.
  */
 import { DEMO_TODAY } from "@/lib/domain/dates";
-import type { Clinic, Patient } from "@/lib/domain/types";
+import type { Angle, Clinic, Patient } from "@/lib/domain/types";
 import { IS_LIVE } from "@/lib/supabase/config";
 import { buildDemoPatients, DEMO_CLINIC } from "./fixtures";
 import { SupabaseRepository } from "./supabase-repository";
@@ -17,6 +17,8 @@ export interface Repository {
   getPatient(id: string): Promise<Patient | undefined>;
   /** Clinic wording for phase cards, keyed "<phase>.<card>.<language>" as the content editor uses. */
   listContentOverrides(): Promise<Record<string, string>>;
+  /** Live only: signed URLs of the patient's uploaded photos by session and view. Demo returns undefined. */
+  getPhotoUrls(patientId: string): Promise<Record<string, Partial<Record<Angle, string>>> | undefined>;
 }
 
 class FixtureRepository implements Repository {
@@ -41,6 +43,10 @@ class FixtureRepository implements Repository {
 
   async listContentOverrides() {
     return {};
+  }
+
+  async getPhotoUrls() {
+    return undefined;
   }
 }
 

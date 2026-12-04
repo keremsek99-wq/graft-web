@@ -42,6 +42,7 @@ export default async function PatientPage({ params }: PageProps<"/[lang]/patient
   if (!patient) notFound();
 
   const today = await repo.today();
+  const photoUrls = await repo.getPhotoUrls(patient.id);
   const day = dayNumber(patient.opDate, today);
   const phase = phaseForDay(day);
   const shots = summarizeShots(patient.sessions, today);
@@ -134,6 +135,7 @@ export default async function PatientPage({ params }: PageProps<"/[lang]/patient
               photosShared={photosShared}
               locale={locale}
               labels={{ ...t.patient, angles: t.angles, day: t.common.day, month: t.common.month }}
+              photoUrls={photoUrls}
             />
           </section>
         </div>

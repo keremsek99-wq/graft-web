@@ -17,21 +17,41 @@ export function sessionLabel(plannedDay: number, labels: { baseline: string; day
   return `${labels.month} ${Math.round(plannedDay / 30.4375)}`;
 }
 
+/** Live mode: short-lived signed URLs of the patient's real photos, by session id and view. */
+export type PhotoUrls = Record<string, Partial<Record<Angle, string>>>;
+
+/** A real photo when one exists (live), otherwise the demo illustration. */
+function Shot({ url, angle, day, zones, alt, className, watermark }: { url?: string; angle: Angle; day: number; zones: Zone[]; alt: string; className: string; watermark?: boolean }) {
+  if (url) {
+    // Signed storage URLs expire after minutes; next/image would cache them past that.
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={url} alt={alt} className={`${className} object-cover`} draggable={false} />;
+  }
+  return <HeadIllustration angle={angle} day={day} preOp={day === 0} zones={zones} watermark={watermark} className={className} />;
+}
+
 export function PhotoBrowser({
   sessions,
   zones,
   photosShared,
   locale,
   labels,
+  photoUrls,
 }: {
   sessions: SessionView[];
   zones: Zone[];
   photosShared: boolean;
   locale: Locale;
   labels: Labels;
+  photoUrls?: PhotoUrls;
 }) {
   const [angle, setAngle] = useState<Angle>("front");
-  const taken = useMemo(() => sessions.filter((s) => s.status === "taken"), [sessions]);
+  const live = photoUrls !== undefined;
+  // Live: only sessions with an uploaded photo of this view can be compared.
+  const taken = useMemo(
+    () => sessions.filter((s) => s.status === "taken" && (!live || Boolean(photoUrls?.[s.id]?.[angle]))),
+    [sessions, live, photoUrls, angle],
+  );
   const [beforeId, setBeforeId] = useState(taken[0]?.id);
   const [afterId, setAfterId] = useState(taken.at(-1)?.id);
   const [pos, setPos] = useState(50);
@@ -80,9 +100,9 @@ export function PhotoBrowser({
       {before && after && (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
           <div className="relative aspect-[5/6] w-full max-w-[320px] overflow-hidden rounded-2xl border border-line select-none">
-            <HeadIllustration angle={angle} day={after.plannedDay} preOp={after.plannedDay === 0} zones={zones} className="absolute inset-0 h-full w-full" />
+            <Shot url={photoUrls?.[after.id]?.[angle]} angle={angle} day={after.plannedDay} zones={zones} alt={labels.after} className="absolute inset-0 h-full w-full" />
             <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
-              <HeadIllustration angle={angle} day={before.plannedDay} preOp={before.plannedDay === 0} zones={zones} className="h-full w-full" />
+              <Shot url={photoUrls?.[before.id]?.[angle]} angle={angle} day={before.plannedDay} zones={zones} alt={labels.before} className="h-full w-full" />
             </div>
             <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-surface" style={{ left: `${pos}%` }} />
             <span className="absolute top-2 left-2 rounded-md bg-ink/85 px-2 py-0.5 text-[11px] font-semibold text-paper">{labels.before}</span>
@@ -119,7 +139,7 @@ export function PhotoBrowser({
                 </label>
               ))}
             </div>
-            <p className="text-xs text-ink-2">{labels.demoImages}</p>
+            {live ? null : <p className="text-xs text-ink-2">{labels.demoImages}</p>}
           </div>
         </div>
       )}
@@ -127,8 +147,20 @@ export function PhotoBrowser({
       <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 xl:grid-cols-6">
         {closed.map((s) => (
           <li key={s.id} className="flex flex-col gap-1.5">
-            {s.status === "taken" ? (
-              <HeadIllustration angle={angle} day={s.plannedDay} preOp={s.plannedDay === 0} zones={zones} watermark={false} className="aspect-[5/6] w-full rounded-xl border border-line" />
+            {s.status === "taken" && (!live || photoUrls?.[s.id]?.[angle]) ? (
+              <Shot
+                url={photoUrls?.[s.id]?.[angle]}
+                angle={angle}
+                day={s.plannedDay}
+                zones={zones}
+                watermark={false}
+                alt={`${sessionLabel(s.plannedDay, labels)} · ${labels.angles[angle]}`}
+                className="aspect-[5/6] w-full rounded-xl border border-line"
+              />
+            ) : s.status === "taken" ? (
+              <div className="flex aspect-[5/6] w-full items-center justify-center rounded-xl border border-line bg-paper-2 p-2 text-center text-[11px] text-ink-2">
+                {labels.shotTaken}
+              </div>
             ) : (
               <div className={`flex aspect-[5/6] w-full items-center justify-center rounded-xl border-2 border-dashed text-xs ${s.status === "missed" ? "border-flag/40 text-flag" : "border-line text-ink-2"}`}>
                 {statusLabel[s.status]}

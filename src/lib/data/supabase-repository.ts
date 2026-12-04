@@ -1,7 +1,7 @@
 import "server-only";
 import { connection } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
-import type { Clinic, Patient } from "@/lib/domain/types";
+import type { Angle, Clinic, Patient } from "@/lib/domain/types";
 import type { Repository } from "./repository";
 import { PATIENT_SELECT, toClinic, toPatient, type ClinicRow, type PatientRow } from "./supabase-mappers";
 
@@ -45,6 +45,32 @@ export class SupabaseRepository implements Repository {
     const { data, error } = await supabase.from("patients").select(PATIENT_SELECT).eq("id", id).maybeSingle<PatientRow>();
     if (error) throw new Error(`patient: ${error.message}`);
     return data ? (toPatient(data) ?? undefined) : undefined;
+  }
+
+  /**
+   * Signed URLs (10 minutes) for the patient's uploaded photos. Row level security returns photos
+   * only while the patient's consent (a) is active, and storage signs only those files.
+   */
+  async getPhotoUrls(patientId: string): Promise<Record<string, Partial<Record<Angle, string>>>> {
+    if (!/^[0-9a-f-]{36}$/i.test(patientId)) return {};
+    const supabase = await supabaseServer();
+    const { data: rows, error } = await supabase
+      .from("photos")
+      .select("session_id, angle, storage_path")
+      .eq("patient_id", patientId)
+      .returns<{ session_id: string; angle: Angle; storage_path: string }[]>();
+    if (error) throw new Error(`photos: ${error.message}`);
+    if (!rows || rows.length === 0) return {};
+    const { data: signed, error: signError } = await supabase.storage.from("patient-photos").createSignedUrls(rows.map((r) => r.storage_path), 600);
+    if (signError) throw new Error(`photo urls: ${signError.message}`);
+    const byPath = new Map((signed ?? []).filter((s) => s.signedUrl).map((s) => [s.path, s.signedUrl]));
+    const out: Record<string, Partial<Record<Angle, string>>> = {};
+    for (const r of rows) {
+      const url = byPath.get(r.storage_path);
+      if (!url) continue;
+      (out[r.session_id] ??= {})[r.angle] = url;
+    }
+    return out;
   }
 
   async listContentOverrides(): Promise<Record<string, string>> {

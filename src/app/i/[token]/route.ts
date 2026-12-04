@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { localeFromAcceptLanguage } from "@/lib/i18n/negotiate";
+import { languageFromAcceptLanguage } from "@/lib/i18n/negotiate";
 
 /**
  * Invite link a clinic sends: /i/<token>. With GRAFT installed, iOS opens the app
@@ -8,7 +8,7 @@ import { localeFromAcceptLanguage } from "@/lib/i18n/negotiate";
  */
 export async function GET(request: NextRequest, ctx: RouteContext<"/i/[token]">) {
   const { token } = await ctx.params;
-  const lang = localeFromAcceptLanguage(request.headers.get("accept-language"));
+  const lang = languageFromAcceptLanguage(request.headers.get("accept-language"));
   const safe = /^[a-f0-9]{64}$/.test(token) ? token : "invalid";
   return NextResponse.redirect(new URL(`/${lang}/i/${safe}`, request.url), 302);
 }

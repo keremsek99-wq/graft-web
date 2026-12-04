@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { LOCALES } from "@/lib/i18n";
-import { getLocale } from "./i18n";
+import { SITE_LANGUAGES, textDirection } from "@/lib/i18n/site";
+import { getSiteLanguage } from "./i18n";
 import "../globals.css";
 
 export async function generateStaticParams() {
-  return LOCALES.map((lang) => ({ lang }));
+  return SITE_LANGUAGES.map((lang) => ({ lang }));
 }
 
 export const metadata: Metadata = {
@@ -18,9 +18,9 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
-  const locale = await getLocale();
+  const language = await getSiteLanguage();
   return (
-    <html lang={locale} className="h-full">
+    <html lang={language} dir={textDirection(language)} className="h-full">
       <body className="min-h-full bg-paper text-ink">{children}</body>
     </html>
   );

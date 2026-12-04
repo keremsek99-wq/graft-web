@@ -3,31 +3,36 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Logo } from "@/components/brand/Logo";
 import { guardAccent } from "@/lib/branding/contrast";
-import { fmt, type Dictionary } from "@/lib/i18n";
+import type { PublicPagesText } from "@/content/public-pages";
+import { fmt } from "@/lib/i18n";
 import { supabaseAnon } from "@/lib/supabase/admin";
 import { clinicAssetUrl } from "@/lib/supabase/config";
-import { getDictionary } from "../../i18n";
+import { getPublicText } from "../../i18n";
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+/** Link previews (WhatsApp, iMessage) show this description, so it follows the page language. */
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getPublicText();
+  return { description: t.referralBody, robots: { index: false, follow: false } };
+}
 
 type Card = { name: string; whatsapp: string | null; primary_color: string; logo_path: string | null };
 
 /** Public page behind a patient's referral link. Counts the visit; shows the clinic and a WhatsApp button, nothing else. */
 export default async function ReferralPage({ params }: PageProps<"/[lang]/r/[code]">) {
-  const { t } = await getDictionary();
+  const { t } = await getPublicText();
   return (
     <main className="flex min-h-screen items-center justify-center bg-paper-2 px-5 py-12">
       <div className="flex w-full max-w-md flex-col gap-6 rounded-3xl border border-line bg-paper p-8">
         <Logo size={26} />
         <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-line/40" />}>
-          <ReferralCard params={params} t={t.publicPages} />
+          <ReferralCard params={params} t={t} />
         </Suspense>
       </div>
     </main>
   );
 }
 
-async function ReferralCard({ params, t }: { params: PageProps<"/[lang]/r/[code]">["params"]; t: Dictionary["publicPages"] }) {
+async function ReferralCard({ params, t }: { params: PageProps<"/[lang]/r/[code]">["params"]; t: PublicPagesText }) {
   const { code } = await params;
   await connection();
   const client = supabaseAnon();

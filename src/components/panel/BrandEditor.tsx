@@ -7,6 +7,7 @@ import { INVITE_LANGUAGES } from "@/content/invite-messages";
 import { PhoneFrame } from "@/components/demo/PhoneFrame";
 import { TodayScreen } from "@/components/demo/TodayScreen";
 import { guardAccent } from "@/lib/branding/contrast";
+import { MAX_LOGO_BYTES } from "@/lib/branding/logo";
 import type { Clinic, Locale, PatientLanguage } from "@/lib/domain/types";
 import { fmt, type Dictionary } from "@/lib/i18n";
 
@@ -17,12 +18,17 @@ export function BrandEditor({
   locale,
   labels,
   save,
+  uploadLogo,
+  removeLogo,
 }: {
   clinic: Clinic;
   locale: Locale;
   labels: Dictionary["brand"] & { save: string };
   /** Live mode: writes the clinic row (owner only). Demo mode keeps changes in the page. */
   save?: (input: BrandInput) => Promise<SaveResult>;
+  /** Live mode: owner uploads or removes the logo; demo mode previews the picked file only. */
+  uploadLogo?: (form: FormData) => Promise<SaveResult>;
+  removeLogo?: () => Promise<SaveResult>;
 }) {
   const router = useRouter();
   const [name, setName] = useState(clinic.name);
@@ -35,6 +41,55 @@ export function BrandEditor({
   const [saved, setSaved] = useState(false);
   const [result, setResult] = useState<SaveResult | null>(null);
   const [busy, setBusy] = useState(false);
+  const [logoUrl, setLogoUrl] = useState(clinic.logoUrl);
+  const [logoNote, setLogoNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [logoBusy, setLogoBusy] = useState(false);
+
+  const logoError = (r: Extract<SaveResult, { ok: false }>) =>
+    r.error === "owner_only" ? labels.ownerOnly : r.error === "invalid" ? labels.logoInvalid : labels.failed;
+
+  async function pickLogo(file: File | undefined) {
+    if (!file) return;
+    if (file.size > MAX_LOGO_BYTES) {
+      setLogoNote({ ok: false, text: labels.logoTooLarge });
+      return;
+    }
+    if (!uploadLogo) {
+      setLogoUrl(URL.createObjectURL(file));
+      setLogoNote({ ok: true, text: labels.logoDemo });
+      return;
+    }
+    const form = new FormData();
+    form.set("logo", file);
+    setLogoBusy(true);
+    const r = await uploadLogo(form).catch((): SaveResult => ({ ok: false, error: "failed" }));
+    setLogoBusy(false);
+    if (r.ok) {
+      setLogoUrl(URL.createObjectURL(file));
+      setLogoNote({ ok: true, text: labels.logoSaved });
+      router.refresh();
+    } else {
+      setLogoNote({ ok: false, text: logoError(r) });
+    }
+  }
+
+  async function dropLogo() {
+    if (!removeLogo) {
+      setLogoUrl(undefined);
+      setLogoNote(null);
+      return;
+    }
+    setLogoBusy(true);
+    const r = await removeLogo().catch((): SaveResult => ({ ok: false, error: "failed" }));
+    setLogoBusy(false);
+    if (r.ok) {
+      setLogoUrl(undefined);
+      setLogoNote(null);
+      router.refresh();
+    } else {
+      setLogoNote({ ok: false, text: logoError(r) });
+    }
+  }
 
   const guard = guardAccent(color);
   const ratio = guard.contrastWithWhite.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -82,7 +137,44 @@ export function BrandEditor({
             </label>
           )}
         </div>
-        <p className="-mt-2 text-xs text-ink-2">{labels.logoHint}</p>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1.5 text-sm font-semibold">{labels.logo}</legend>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="flex size-14 items-center justify-center overflow-hidden rounded-xl border border-line bg-surface text-sm font-semibold text-ink-2">
+              {logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logoUrl} alt={labels.logo} className="size-full object-contain p-1" />
+              ) : (
+                initials || clinic.initials
+              )}
+            </span>
+            <label className={`cursor-pointer rounded-xl border border-line px-4 py-2 text-sm font-semibold ${logoBusy ? "pointer-events-none opacity-60" : ""}`}>
+              {logoUrl ? labels.logoReplace : labels.logoUpload}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                disabled={logoBusy}
+                onChange={(e) => {
+                  e.stopPropagation();
+                  void pickLogo(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {logoUrl ? (
+              <button type="button" disabled={logoBusy} onClick={() => void dropLogo()} className="text-sm font-semibold text-ink-2 underline disabled:opacity-60">
+                {labels.logoRemove}
+              </button>
+            ) : null}
+          </div>
+          <p className="text-xs text-ink-2">{labels.logoHint}</p>
+          {logoNote ? (
+            <p role={logoNote.ok ? "status" : "alert"} className={`text-sm ${logoNote.ok ? "text-normal" : "text-flag"}`}>
+              {logoNote.text}
+            </p>
+          ) : null}
+        </fieldset>
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1.5 text-sm font-semibold">{labels.color}</legend>
@@ -152,7 +244,7 @@ export function BrandEditor({
       <div className="flex flex-col items-center gap-3">
         <span className="text-sm font-semibold text-ink-2">{labels.preview}</span>
         <PhoneFrame scale={0.72} accent={guard.color} label={labels.preview}>
-          <TodayScreen clinicName={name || clinic.name} clinicInitials={initials || clinic.initials} day={21} />
+          <TodayScreen clinicName={name || clinic.name} clinicInitials={initials || clinic.initials} clinicLogoUrl={logoUrl} day={21} />
         </PhoneFrame>
       </div>
     </div>

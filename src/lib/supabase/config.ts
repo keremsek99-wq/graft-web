@@ -11,5 +11,10 @@ export const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISH
 
 export const IS_LIVE = SUPABASE_URL !== "" && SUPABASE_PUBLISHABLE_KEY !== "";
 
+/** Public URL of a file in the clinic-assets bucket (logos). */
+export function clinicAssetUrl(path: string): string {
+  return `${SUPABASE_URL}/storage/v1/object/public/clinic-assets/${path.split("/").map(encodeURIComponent).join("/")}`;
+}
+
 /** Paths that need a signed-in clinic staff member in live mode. */
 export const PANEL_PATH = /^\/(tr|en)\/(patients|invite|brand|content|reports)(\/|$)/;

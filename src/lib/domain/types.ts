@@ -87,4 +87,6 @@ export interface Clinic {
   reviewLinks: { google?: string; trustpilot?: string };
   defaultLanguage: PatientLanguage;
   inviteDomain: string;
+  /** Public URL of the uploaded logo; without one the app shows the initials. */
+  logoUrl?: string;
 }

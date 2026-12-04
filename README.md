@@ -63,4 +63,12 @@ Supabase, EU (Frankfurt). Every patient-related table carries `clinic_id`, fille
 - Staff accounts are not self-service: create the user in Supabase Auth, then add a `clinic_staff` row (owner or coordinator).
 - Supabase → Authentication → Email templates → Magic link: include `{{ .Token }}` so the email carries the 6-digit code.
 
+### Public routes and app endpoints
+
+| Route | What it does |
+|---|---|
+| `/i/<token>` | Invite link from the panel. Opens the app through universal links (`/.well-known/apple-app-site-association`); otherwise an install page. The token is not looked up there. |
+| `/r/<code>` | A patient's referral link. Counts the click (`follow_referral`) and shows the clinic's name and WhatsApp button. No rewards. |
+| `POST /api/account/delete` | In-app account deletion: `Authorization: Bearer <access token>`. Removes the patient's photo files, then the auth user; the database cascades the rest. Refuses staff accounts. Needs `SUPABASE_SECRET_KEY` (server only, never `NEXT_PUBLIC_`). |
+
 Migrations reach the hosted project through `.github/workflows/db-migrate.yml` after a merge to main, once the repository variable `SUPABASE_ENABLED=true` and the secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID` are set.

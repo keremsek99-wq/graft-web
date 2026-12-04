@@ -36,18 +36,23 @@ export function InviteBuilder({
   clinicCode,
   domain,
   defaultLanguage,
+  createInvite,
   labels,
 }: {
   clinicName: string;
   clinicCode: string;
   domain: string;
   defaultLanguage: PatientLanguage;
+  /** Live mode: stores the invite and returns its token. Demo mode makes a throwaway token in the browser. */
+  createInvite?: (input: { firstName: string; language: PatientLanguage }) => Promise<{ token: string } | { error: string }>;
   labels: Dictionary["invite"] & { copy: string; copied: string };
 }) {
   const [name, setName] = useState("");
   const [lang, setLang] = useState<PatientLanguage>(defaultLanguage);
   const [token, setToken] = useState<string | null>(null);
   const [qr, setQr] = useState<string>("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const link = token ? `https://${domain}/i/${token}` : "";
   const message = token ? inviteMessage(lang, { name, clinic: clinicName, link }) : "";
@@ -62,9 +67,18 @@ export function InviteBuilder({
     <div className="grid gap-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
       <form
         className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          setToken(newToken());
+          if (!createInvite) {
+            setToken(newToken());
+            return;
+          }
+          setBusy(true);
+          setFailed(false);
+          const result = await createInvite({ firstName: name, language: lang });
+          setBusy(false);
+          if ("token" in result) setToken(result.token);
+          else setFailed(true);
         }}
       >
         <label className="flex flex-col gap-1.5 text-sm">
@@ -82,9 +96,10 @@ export function InviteBuilder({
             ))}
           </div>
         </fieldset>
-        <button type="submit" className="rounded-xl bg-ink px-4 py-3 font-semibold text-paper hover:bg-ink/90">
+        <button type="submit" disabled={busy} className="rounded-xl bg-ink px-4 py-3 font-semibold text-paper hover:bg-ink/90 disabled:opacity-60">
           {labels.create}
         </button>
+        {failed ? <p role="alert" className="text-sm text-flag">{labels.createFailed}</p> : null}
         <div className="flex flex-col gap-1 border-t border-line pt-4 text-sm">
           <span className="text-xs text-ink-2">{labels.clinicCode}</span>
           <span className="font-serif text-2xl font-medium tracking-wide">{clinicCode}</span>
@@ -126,7 +141,7 @@ export function InviteBuilder({
               <p className="text-xs text-ink-2">{labels.translationNote}</p>
             </section>
           </div>
-          <p className="text-xs text-ink-2">{labels.demoNote}</p>
+          {createInvite ? null : <p className="text-xs text-ink-2">{labels.demoNote}</p>}
         </div>
       ) : (
         <div className="flex items-center justify-center rounded-2xl border-2 border-dashed border-line p-10 text-center text-ink-2">{labels.lead}</div>

@@ -8,6 +8,7 @@ export type ClinicRow = {
   id: string;
   name: string;
   slug: string;
+  join_code: string;
   primary_color: string;
   whatsapp: string | null;
   review_google_url: string | null;
@@ -54,6 +55,7 @@ export function toClinic(row: ClinicRow): Clinic {
     id: row.id,
     name: row.name,
     slug: row.slug,
+    joinCode: row.join_code,
     initials: initialsOf(row.name),
     primaryColor: row.primary_color,
     whatsapp: row.whatsapp ?? "",

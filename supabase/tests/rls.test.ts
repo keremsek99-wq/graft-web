@@ -254,6 +254,22 @@ describe("referrals", () => {
   });
 });
 
+describe("referral landing", () => {
+  it("shows an anonymous visitor the clinic card and counts the click", async () => {
+    const [{ my_referral_code: code }] = await as(U.patA, `select my_referral_code()`);
+    const [{ follow_referral: card }] = await as(null, `select follow_referral($1)`, [String(code).toUpperCase()]);
+    expect(card).toEqual({ name: "Clinic A", whatsapp: null, primary_color: "#2F4B3C", logo_path: null, default_language: "en" });
+    expect(await as(U.coordA, `select kind from referral_events`)).toEqual([{ kind: "click" }]);
+  });
+
+  it("returns nothing for an unknown code or a paused clinic", async () => {
+    expect((await as(null, `select follow_referral('nope1234')`))[0].follow_referral).toBeNull();
+    const [{ my_referral_code: code }] = await as(U.patA, `select my_referral_code()`);
+    await sys(`update clinics set status = 'paused' where id = $1`, [C.a]);
+    expect((await as(null, `select follow_referral($1)`, [code]))[0].follow_referral).toBeNull();
+  });
+});
+
 describe("content overrides", () => {
   it("staff edit them, their clinic's patients read them, others see nothing", async () => {
     const rows = await as(U.coordA, `insert into content_overrides (clinic_id, content_key, language, body)

@@ -79,6 +79,8 @@ export interface Clinic {
   id: string;
   name: string;
   slug: string;
+  /** Six characters a patient can type in the app if the invite link fails. */
+  joinCode: string;
   initials: string;
   primaryColor: string;
   whatsapp: string;

@@ -17,13 +17,19 @@ import { fmt } from "@/lib/i18n";
 import { getDictionary } from "../../../i18n";
 
 export async function generateStaticParams() {
-  const patients = await getRepository().listPatients();
+  const repo = getRepository();
+  // Live data is per clinic and read at request time; one placeholder lets the build validate the route.
+  if (repo.mode === "live") return [{ id: "00000000-0000-0000-0000-000000000000" }];
+  const patients = await repo.listPatients();
   return patients.map((p) => ({ id: p.id }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/patients/[id]">): Promise<Metadata> {
+  const repo = getRepository();
+  // Live: keep patient names out of the static title, and the metadata off the request.
+  if (repo.mode === "live") return { title: (await getDictionary()).t.patients.title };
   const { id } = await params;
-  const patient = await getRepository().getPatient(id);
+  const patient = await repo.getPatient(id);
   return { title: patient ? `${patient.firstName} ${patient.lastName}` : undefined };
 }
 
@@ -34,7 +40,7 @@ export default async function PatientPage({ params }: PageProps<"/[lang]/patient
   const patient = await repo.getPatient(id);
   if (!patient) notFound();
 
-  const today = repo.today();
+  const today = await repo.today();
   const day = dayNumber(patient.opDate, today);
   const phase = phaseForDay(day);
   const shots = summarizeShots(patient.sessions, today);

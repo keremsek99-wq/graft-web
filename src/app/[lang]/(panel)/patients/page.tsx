@@ -13,8 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PatientsPage() {
   const { locale, t } = await getDictionary();
   const repo = getRepository();
-  const today = repo.today();
-  const rows = (await repo.listPatients())
+  const patients = await repo.listPatients();
+  const today = await repo.today();
+  const rows = patients
     .map((p) => toRow(p, today, locale))
     .sort((a, b) => b.reasons.length - a.reasons.length || a.day - b.day);
   const attention = rows.filter((r) => r.reasons.length > 0).length;

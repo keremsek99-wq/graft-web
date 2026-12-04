@@ -1,0 +1,56 @@
+import "server-only";
+import { connection } from "next/server";
+import { supabaseServer } from "@/lib/supabase/server";
+import type { Clinic, Patient } from "@/lib/domain/types";
+import type { Repository } from "./repository";
+import { PATIENT_SELECT, toClinic, toPatient, type ClinicRow, type PatientRow } from "./supabase-mappers";
+
+/** Today in the clinic's time zone (Istanbul for the pilot), as YYYY-MM-DD. */
+function istanbulToday(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
+}
+
+/** Reads through the signed-in staff member's session; row level security limits every query to their clinic. */
+export class SupabaseRepository implements Repository {
+  readonly mode = "live" as const;
+
+  async today() {
+    await connection();
+    return istanbulToday();
+  }
+
+  async getClinic(): Promise<Clinic> {
+    const supabase = await supabaseServer();
+    const { data, error } = await supabase
+      .from("clinics")
+      .select("id, name, slug, primary_color, whatsapp, review_google_url, review_trustpilot_url, default_language")
+      .order("created_at")
+      .limit(1)
+      .maybeSingle<ClinicRow>();
+    if (error) throw new Error(`clinic: ${error.message}`);
+    if (!data) throw new NoClinicAccessError();
+    return toClinic(data);
+  }
+
+  async listPatients(): Promise<Patient[]> {
+    const supabase = await supabaseServer();
+    const { data, error } = await supabase.from("patients").select(PATIENT_SELECT).returns<PatientRow[]>();
+    if (error) throw new Error(`patients: ${error.message}`);
+    return (data ?? []).map(toPatient).filter((p): p is Patient => p !== null);
+  }
+
+  async getPatient(id: string): Promise<Patient | undefined> {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return undefined;
+    const supabase = await supabaseServer();
+    const { data, error } = await supabase.from("patients").select(PATIENT_SELECT).eq("id", id).maybeSingle<PatientRow>();
+    if (error) throw new Error(`patient: ${error.message}`);
+    return data ? (toPatient(data) ?? undefined) : undefined;
+  }
+}
+
+/** The signed-in user is not on any clinic's staff list. */
+export class NoClinicAccessError extends Error {
+  constructor() {
+    super("no_clinic_access");
+  }
+}

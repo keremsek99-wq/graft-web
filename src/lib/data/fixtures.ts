@@ -85,7 +85,7 @@ function buildPatient(index: number, today: string): Patient {
   if (!noPhotoConsent) consents.push({ kind: "a", version: "1.0", language, grantedAt: opDate + "T09:30:00Z" });
   if (rand() > 0.45) consents.push({ kind: "c", version: "1.0", language, grantedAt: addDays(opDate, 1) + "T10:00:00Z" });
   if (day >= 150 && index % 2 === 0) consents.push({ kind: "b_blur", version: "1.0", language, grantedAt: addDays(opDate, 150) + "T18:12:00Z" });
-  if (day >= 240 && index % 3 === 0) consents.push({ kind: "b_face", version: "1.0", language, grantedAt: addDays(opDate, 240) + "T20:41:00Z" });
+  if (day >= 240 && index % 3 === 0 && index !== 21) consents.push({ kind: "b_face", version: "1.0", language, grantedAt: addDays(opDate, 240) + "T20:41:00Z" });
   if (index === 21) {
     consents.push({ kind: "b_face", version: "1.0", language, grantedAt: addDays(opDate, 300) + "T19:05:00Z", revokedAt: addDays(opDate, 340) + "T08:15:00Z" });
   }

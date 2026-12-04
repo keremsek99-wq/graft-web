@@ -179,6 +179,10 @@ export const tr = {
     guardFallback: "Güvenlik renklerine (normal yeşili / uyarı kırmızısı) çok yakın; GRAFT'ın yedek rengi kullanılır.",
     guardInvalid: "Geçerli bir hex renk değil; GRAFT'ın yedek rengi kullanılır.",
     saved: "Kaydedildi (demo: sayfa yenilenince sıfırlanır).",
+    savedLive: "Kaydedildi. Hastaların app'i bir sonraki açılışta yeni ayarları alır.",
+    ownerOnly: "Marka ayarlarını yalnızca klinik sahibi değiştirebilir.",
+    invalid: "Bazı alanlar geçersiz: WhatsApp +90… biçiminde olmalı, linkler https:// ile başlamalı.",
+    failed: "Kaydedilemedi. Tekrar deneyin.",
   },
   content: {
     title: "İçerik",
@@ -196,6 +200,8 @@ export const tr = {
     flag: "Kliniğine yaz",
     fixedLine: "App'te her içerik ekranında sabit satır: \"Kliniğinizin talimatı önceliklidir.\"",
     demoNote: "Demo: değişiklikler bu tarayıcıda kalır; Faz B'de content_overrides tablosuna yazılır.",
+    saveFailed: "Kaydedilemedi. Bağlantınızı kontrol edip alanı tekrar düzenleyin.",
+    liveNote: "Değişiklik alandan çıkınca kaydedilir ve hastaların app'ine bir sonraki açılışta gider.",
   },
   reports: {
     title: "Raporlar",

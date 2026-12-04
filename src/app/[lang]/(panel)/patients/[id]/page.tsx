@@ -8,6 +8,7 @@ import { PhotoBrowser, type SessionView } from "@/components/panel/PhotoBrowser"
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 import { getRepository } from "@/lib/data/repository";
+import { resolveAlert } from "../../actions";
 import { attentionReasons, hasMarketingConsent } from "@/lib/domain/attention";
 import { formatDate } from "@/lib/domain/dates";
 import { languageName, regionName } from "@/lib/domain/patient-view";
@@ -114,6 +115,7 @@ export default async function PatientPage({ params }: PageProps<"/[lang]/patient
                 resolved: Boolean(a.resolvedAt),
               }))}
               labels={{ title: t.patient.alerts, open: t.patient.alertOpen, resolved: t.patient.alertResolved, markResolved: t.patient.markResolved }}
+              resolve={repo.mode === "live" ? resolveAlert : undefined}
             />
           )}
 

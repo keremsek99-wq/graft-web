@@ -181,6 +181,10 @@ export const en: Dictionary = {
     guardFallback: "Too close to the safety colours (normal green / warning red); GRAFT's fallback colour is used.",
     guardInvalid: "Not a valid hex colour; GRAFT's fallback colour is used.",
     saved: "Saved (demo: resets on reload).",
+    savedLive: "Saved. Patients' apps pick up the new settings next time they open.",
+    ownerOnly: "Only the clinic owner can change brand settings.",
+    invalid: "Some fields are invalid: WhatsApp must look like +44…, links must start with https://.",
+    failed: "Couldn't save. Try again.",
   },
   content: {
     title: "Content",
@@ -198,6 +202,8 @@ export const en: Dictionary = {
     flag: "Write to clinic",
     fixedLine: "Fixed line on every content screen in the app: \"Your clinic's instructions come first.\"",
     demoNote: "Demo: changes stay in this browser; phase B writes them to content_overrides.",
+    saveFailed: "Couldn't save. Check your connection and edit the field again.",
+    liveNote: "Changes save when you leave a field and reach patients' apps next time they open.",
   },
   reports: {
     title: "Reports",

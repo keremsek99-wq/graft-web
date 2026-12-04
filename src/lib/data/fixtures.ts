@@ -137,8 +137,8 @@ function buildPatient(index: number, today: string): Patient {
     alerts,
     referral: {
       code: `${firstName.slice(0, 3).toUpperCase()}${String(index + 11)}`,
-      clicks: day > 60 ? Math.floor(rand() * 14) : 0,
-      signups: day > 90 && rand() > 0.6 ? 1 + Math.floor(rand() * 2) : 0,
+      clicks: day > 60 ? Math.floor(rand() * 7) : 0,
+      signups: day > 120 && rand() > 0.75 ? 1 : 0,
     },
     reviewLinkClicks: day >= 275 && rand() > 0.3 ? 1 : 0,
     lastActiveAt: addDays(today, -Math.min(inactiveDays, Math.max(0, day))) + "T08:00:00Z",

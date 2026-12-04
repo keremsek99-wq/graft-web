@@ -61,7 +61,9 @@ Supabase, EU (Frankfurt). Every patient-related table carries `clinic_id`, fille
 - **Demo** (no Supabase variables): fictional fixtures, no sign-in. Keep Vercel *Preview* deployments in this mode for sales demos.
 - **Live** (`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` set): panel pages need a staff sign-in with a 6-digit email code (`/[lang]/login`); `src/proxy.ts` refreshes the session and sends signed-out visitors to the sign-in page. Data comes from `SupabaseRepository`, scoped by RLS. The landing page and `/[lang]/demo` always use the demo data.
 - Staff accounts are not self-service: create the user in Supabase Auth, then add a `clinic_staff` row (owner or coordinator).
-- Supabase → Authentication → Email templates → Magic link: include `{{ .Token }}` so the email carries the 6-digit code.
+- Sign-in email: with Supabase's built-in email the message carries a link; it lands on `/auth/callback`, which sets the session in the same browser. Once a custom SMTP sender is set, the template can also show `{{ .Token }}`, and the 6-digit code field works too. The built-in email only reaches members of the Supabase organization, so real clinics need custom SMTP.
+- Supabase → Authentication → URL Configuration: Site URL = the production address, Redirect URLs include `<production>/**` and `graft://**`.
+- Sales demo: the separate Vercel project **graft-demo** (https://graft-demo-five.vercel.app) builds the same repo with no Supabase variables, so it always shows the fictional clinic.
 
 ### Public routes and app endpoints
 

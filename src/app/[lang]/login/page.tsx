@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { LoginForm } from "@/components/panel/LoginForm";
 import { IS_LIVE } from "@/lib/supabase/config";
@@ -10,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.auth.title, robots: { index: false } };
 }
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: PageProps<"/[lang]/login">) {
   const { locale, t } = await getDictionary();
   return (
     <main className="flex min-h-screen items-center justify-center bg-paper-2 px-5 py-12">
@@ -22,6 +23,9 @@ export default async function LoginPage() {
           <h1 className="font-serif text-3xl font-medium">{t.auth.title}</h1>
           <p className="text-sm text-ink-2">{t.auth.intro}</p>
         </header>
+        <Suspense>
+          <LinkError searchParams={searchParams} message={t.auth.linkFailed} />
+        </Suspense>
         {IS_LIVE ? (
           <LoginForm lang={locale} t={t.auth} />
         ) : (
@@ -34,5 +38,15 @@ export default async function LoginPage() {
         )}
       </div>
     </main>
+  );
+}
+
+async function LinkError({ searchParams, message }: { searchParams: PageProps<"/[lang]/login">["searchParams"]; message: string }) {
+  const { error } = await searchParams;
+  if (error !== "link") return null;
+  return (
+    <p role="alert" className="text-sm text-flag">
+      {message}
+    </p>
   );
 }

@@ -15,6 +15,7 @@ export function LoginForm({ lang, t }: { lang: string; t: Dictionary["auth"] }) 
   if (emailState.step === "email") {
     return (
       <form action={emailAction} className="flex flex-col gap-3">
+        <input type="hidden" name="lang" value={lang} />
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t.email}
           <input name="email" type="email" autoComplete="email" required defaultValue={emailState.email} className={field} />

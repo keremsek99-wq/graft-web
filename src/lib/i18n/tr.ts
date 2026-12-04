@@ -183,6 +183,21 @@ export const tr = {
     questionsNote: "Koordinatöre gelen soru sayısındaki azalma pilotta anketle ölçülür.",
     patientsUnit: "hasta",
   },
+  demo: {
+    title: "Hasta app'i",
+    lead: "Hastanın telefonundaki deneyim. App İngilizce (hastaların çoğu yabancı); DE, ES, FR, AR ve TR aynı düzenle gelir.",
+    dayControl: "Yolculukta gün",
+    dayHint: "Kaydırarak evreleri gez: kartlar ve semptom listesi değişir.",
+    screens: "Ekranlar",
+    welcome: "Karşılama",
+    today: "Bugün",
+    normal: "Bu normal mi?",
+    camera: "Hayalet kamera",
+    timelapse: "Timelapse",
+    consent: "Pazarlama onayı (b)",
+    cameraNote: "Kamera bu tarayıcıda açılır; ışık kontrolü canlıdır. Görüntü cihazdan çıkmaz, sayfadan çıkınca silinir. Yüz hizalaması iOS'ta Vision ile yapılır (Faz B).",
+    backToPanel: "Klinik paneli",
+  },
 };
 
 export type Dictionary = typeof tr;

@@ -1,7 +1,7 @@
 -- A minimal stand-in for the parts of Supabase the migrations rely on, so the
 -- row level security rules can be tested in-process (PGlite), without Docker.
 -- Mirrors: API roles, auth.users / auth.uid(), storage buckets and objects, and
--- the broad default grants Supabase gives the API roles.
+-- API roles' schema usage (table rights come from the migrations).
 create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
@@ -41,6 +41,6 @@ grant all on storage.objects to anon, authenticated, service_role;
 grant select on storage.buckets to anon, authenticated, service_role;
 
 grant usage on schema public to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+-- The GRAFT project has "grant API access to new tables automatically" turned off, so no
+-- default table privileges here: the migrations must grant what they need themselves.
+

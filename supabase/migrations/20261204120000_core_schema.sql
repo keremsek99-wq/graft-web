@@ -399,8 +399,12 @@ create trigger audit_patient_delete after delete on public.patients
   for each row execute function private.audit('patient.deleted');
 
 -- ---------------------------------------------------------------------------
--- Privileges. Supabase grants broadly by default; narrow it, then let RLS decide.
+-- Privileges. Granted explicitly, so the schema does not depend on the project's
+-- "grant API access to new tables automatically" setting (off for GRAFT). Signed-in
+-- users get table rights, row level security decides which rows; anonymous gets none.
 -- ---------------------------------------------------------------------------
+grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
 revoke all on all tables in schema public from anon;
 revoke all on all sequences in schema public from anon;
 

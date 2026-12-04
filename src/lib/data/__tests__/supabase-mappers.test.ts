@@ -60,5 +60,22 @@ describe("Supabase row mapping", () => {
     expect(c.initials).toBe("IS");
     expect(c.whatsapp).toBe("");
     expect(c.reviewLinks).toEqual({ google: "https://g.page/r/x", trustpilot: undefined });
+    expect(c.logoUrl).toBeUndefined();
+  });
+
+  it("turns the stored logo path into its public URL", () => {
+    const c = toClinic({
+      id: "c1",
+      name: "Clinic",
+      slug: "c",
+      join_code: "CLN123",
+      primary_color: "#1F4E79",
+      whatsapp: null,
+      review_google_url: null,
+      review_trustpilot_url: null,
+      default_language: "en",
+      logo_path: "c1/logo-abc.png",
+    });
+    expect(c.logoUrl).toMatch(/\/storage\/v1\/object\/public\/clinic-assets\/c1\/logo-abc\.png$/);
   });
 });

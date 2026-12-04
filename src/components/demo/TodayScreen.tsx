@@ -4,6 +4,8 @@ import { growthAtWeek, phaseForDay } from "@/lib/domain/phase-engine";
 type Props = {
   clinicName: string;
   clinicInitials: string;
+  /** Uploaded logo; shown inside the same neutral badge as the initials. */
+  clinicLogoUrl?: string;
   day: number;
   /** Interactive demo passes handlers; static previews leave them out. */
   onCamera?: () => void;
@@ -20,7 +22,7 @@ function shotLabel(day: number) {
 }
 
 /** Patient app "Today" screen (EN). Copy comes from the phase engine draft content. */
-export function TodayScreen({ clinicName, clinicInitials, day, onCamera, onNormal, onPhotos }: Props) {
+export function TodayScreen({ clinicName, clinicInitials, clinicLogoUrl, day, onCamera, onNormal, onPhotos }: Props) {
   const phase = phaseForDay(day);
   const week = Math.min(51, Math.floor(day / 7));
   const cards = [
@@ -33,7 +35,14 @@ export function TodayScreen({ clinicName, clinicInitials, day, onCamera, onNorma
     <div className="flex h-full flex-col gap-3.5 px-6 pt-[52px] pb-5">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <span className="flex size-8 items-center justify-center rounded-[9px] border border-line bg-surface text-[11px] font-semibold text-ink-2">{clinicInitials}</span>
+          <span className="flex size-8 items-center justify-center overflow-hidden rounded-[9px] border border-line bg-surface text-[11px] font-semibold text-ink-2">
+            {clinicLogoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={clinicLogoUrl} alt="" className="size-full object-contain p-0.5" />
+            ) : (
+              clinicInitials
+            )}
+          </span>
           <span className="text-sm font-semibold">{clinicName}</span>
         </div>
         <span className="flex size-9 items-center justify-center rounded-full border border-line bg-paper-2" aria-hidden>

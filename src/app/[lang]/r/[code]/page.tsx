@@ -5,11 +5,12 @@ import { Logo } from "@/components/brand/Logo";
 import { guardAccent } from "@/lib/branding/contrast";
 import { fmt, type Dictionary } from "@/lib/i18n";
 import { supabaseAnon } from "@/lib/supabase/admin";
+import { clinicAssetUrl } from "@/lib/supabase/config";
 import { getDictionary } from "../../i18n";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-type Card = { name: string; whatsapp: string | null; primary_color: string };
+type Card = { name: string; whatsapp: string | null; primary_color: string; logo_path: string | null };
 
 /** Public page behind a patient's referral link. Counts the visit; shows the clinic and a WhatsApp button, nothing else. */
 export default async function ReferralPage({ params }: PageProps<"/[lang]/r/[code]">) {
@@ -38,6 +39,10 @@ async function ReferralCard({ params, t }: { params: PageProps<"/[lang]/r/[code]
   const text = encodeURIComponent(fmt(t.referralPrefill, { code }));
   return (
     <div className="flex flex-col gap-4">
+      {card.logo_path ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={clinicAssetUrl(card.logo_path)} alt={card.name} className="size-14 rounded-xl border border-line bg-surface object-contain p-1" />
+      ) : null}
       <h1 className="font-serif text-3xl font-medium">{fmt(t.referralTitle, { clinic: card.name })}</h1>
       <p className="text-ink-2">{t.referralBody}</p>
       {phone ? (

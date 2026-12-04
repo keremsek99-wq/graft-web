@@ -1,5 +1,6 @@
 "use server";
 
+import { MAX_LOGO_BYTES, sniffLogo } from "@/lib/branding/logo";
 import { getRepository } from "@/lib/data/repository";
 import type { PatientLanguage } from "@/lib/domain/types";
 import { IS_LIVE } from "@/lib/supabase/config";
@@ -80,6 +81,48 @@ export async function saveBrand(input: BrandInput): Promise<SaveResult> {
     .select("id");
   if (error) return { ok: false, error: "failed" };
   return data && data.length > 0 ? { ok: true } : { ok: false, error: "owner_only" };
+}
+
+/**
+ * Replaces the clinic logo (owner only; storage policies and column grants check again).
+ * Each upload gets a new file name so caches never serve the old logo; the old file is removed after the switch.
+ */
+export async function uploadLogo(form: FormData): Promise<SaveResult> {
+  if (!IS_LIVE) return { ok: false, error: "demo" };
+  const file = form.get("logo");
+  if (!(file instanceof File) || file.size === 0 || file.size > MAX_LOGO_BYTES) return { ok: false, error: "invalid" };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const type = sniffLogo(bytes);
+  if (!type) return { ok: false, error: "invalid" };
+
+  const clinic = await getRepository().getClinic();
+  const supabase = await supabaseServer();
+  const { data: before } = await supabase.from("clinics").select("logo_path").eq("id", clinic.id).maybeSingle<{ logo_path: string | null }>();
+  const path = `${clinic.id}/logo-${Date.now().toString(36)}.${type.ext}`;
+  const bucket = supabase.storage.from("clinic-assets");
+  const { error: uploadError } = await bucket.upload(path, bytes, { contentType: type.contentType, cacheControl: "31536000", upsert: false });
+  if (uploadError) return { ok: false, error: /row-level security|unauthori[sz]ed|403/i.test(uploadError.message) ? "owner_only" : "failed" };
+
+  const { data, error } = await supabase.from("clinics").update({ logo_path: path }).eq("id", clinic.id).select("id");
+  if (error || !data || data.length === 0) {
+    await bucket.remove([path]);
+    return { ok: false, error: error ? "failed" : "owner_only" };
+  }
+  if (before?.logo_path && before.logo_path !== path) await bucket.remove([before.logo_path]);
+  return { ok: true };
+}
+
+/** Goes back to initials; the file is removed after the clinic row no longer points to it. */
+export async function removeLogo(): Promise<SaveResult> {
+  if (!IS_LIVE) return { ok: false, error: "demo" };
+  const clinic = await getRepository().getClinic();
+  const supabase = await supabaseServer();
+  const { data: before } = await supabase.from("clinics").select("logo_path").eq("id", clinic.id).maybeSingle<{ logo_path: string | null }>();
+  const { data, error } = await supabase.from("clinics").update({ logo_path: null }).eq("id", clinic.id).select("id");
+  if (error) return { ok: false, error: "failed" };
+  if (!data || data.length === 0) return { ok: false, error: "owner_only" };
+  if (before?.logo_path) await supabase.storage.from("clinic-assets").remove([before.logo_path]);
+  return { ok: true };
 }
 
 /** A clinic's wording for one phase card in one language; `body: null` restores the default text. */

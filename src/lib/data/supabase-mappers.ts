@@ -2,6 +2,7 @@
  * Maps Supabase rows to the panel's domain model. Pure functions, unit-tested
  * without a database.
  */
+import { clinicAssetUrl } from "@/lib/supabase/config";
 import type { Clinic, ConsentKind, Patient, PatientLanguage, SymptomKey, Technique, Zone } from "@/lib/domain/types";
 
 export type ClinicRow = {
@@ -14,6 +15,7 @@ export type ClinicRow = {
   review_google_url: string | null;
   review_trustpilot_url: string | null;
   default_language: PatientLanguage;
+  logo_path?: string | null;
 };
 
 export type PatientRow = {
@@ -62,6 +64,7 @@ export function toClinic(row: ClinicRow): Clinic {
     reviewLinks: { google: row.review_google_url ?? undefined, trustpilot: row.review_trustpilot_url ?? undefined },
     defaultLanguage: row.default_language,
     inviteDomain: (process.env.NEXT_PUBLIC_APP_ORIGIN ?? "https://graft.example").replace(/^https?:\/\//, ""),
+    logoUrl: row.logo_path ? clinicAssetUrl(row.logo_path) : undefined,
   };
 }
 

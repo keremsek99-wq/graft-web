@@ -2,11 +2,20 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
+import type { SaveResult } from "@/app/[lang]/(panel)/actions";
 
 export type AlertView = { id: string; label: string; at: string; resolved: boolean };
 
-/** Demo: closing an alert lives in component state; phase B writes it to alerts.resolved_at + audit_log. */
-export function AlertLog({ alerts, labels }: { alerts: AlertView[]; labels: { title: string; open: string; resolved: string; markResolved: string } }) {
+/** Demo: closing an alert lives in component state. Live: `resolve` writes alerts.resolved_at (resolver stamped by the database). */
+export function AlertLog({
+  alerts,
+  labels,
+  resolve,
+}: {
+  alerts: AlertView[];
+  labels: { title: string; open: string; resolved: string; markResolved: string };
+  resolve?: (id: string) => Promise<SaveResult>;
+}) {
   const [closed, setClosed] = useState<Set<string>>(new Set(alerts.filter((a) => a.resolved).map((a) => a.id)));
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-flag/30 bg-flag-tint p-5">
@@ -27,7 +36,10 @@ export function AlertLog({ alerts, labels }: { alerts: AlertView[]; labels: { ti
                 <span className="text-xs font-semibold text-ink-2">{labels.resolved}</span>
               ) : (
                 <button
-                  onClick={() => setClosed((prev) => new Set(prev).add(a.id))}
+                  onClick={async () => {
+                    if (resolve && !(await resolve(a.id)).ok) return;
+                    setClosed((prev) => new Set(prev).add(a.id));
+                  }}
                   className="rounded-lg border border-ink px-3 py-1.5 text-xs font-semibold hover:bg-ink hover:text-paper"
                 >
                   {labels.markResolved}

@@ -1,6 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import type { BrandInput, SaveResult } from "@/app/[lang]/(panel)/actions";
 import { INVITE_LANGUAGES } from "@/content/invite-messages";
 import { PhoneFrame } from "@/components/demo/PhoneFrame";
 import { TodayScreen } from "@/components/demo/TodayScreen";
@@ -10,7 +12,19 @@ import { fmt, type Dictionary } from "@/lib/i18n";
 
 const SWATCHES = ["#1F4E79", "#2F4B3C", "#7A3E2B", "#4B3F72", "#F2B705", "#D32F2F"];
 
-export function BrandEditor({ clinic, locale, labels }: { clinic: Clinic; locale: Locale; labels: Dictionary["brand"] & { save: string } }) {
+export function BrandEditor({
+  clinic,
+  locale,
+  labels,
+  save,
+}: {
+  clinic: Clinic;
+  locale: Locale;
+  labels: Dictionary["brand"] & { save: string };
+  /** Live mode: writes the clinic row (owner only). Demo mode keeps changes in the page. */
+  save?: (input: BrandInput) => Promise<SaveResult>;
+}) {
+  const router = useRouter();
   const [name, setName] = useState(clinic.name);
   const [initials, setInitials] = useState(clinic.initials);
   const [color, setColor] = useState(clinic.primaryColor);
@@ -19,6 +33,8 @@ export function BrandEditor({ clinic, locale, labels }: { clinic: Clinic; locale
   const [trustpilot, setTrustpilot] = useState(clinic.reviewLinks.trustpilot ?? "");
   const [language, setLanguage] = useState<PatientLanguage>(clinic.defaultLanguage);
   const [saved, setSaved] = useState(false);
+  const [result, setResult] = useState<SaveResult | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const guard = guardAccent(color);
   const ratio = guard.contrastWithWhite.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -37,21 +53,34 @@ export function BrandEditor({ clinic, locale, labels }: { clinic: Clinic; locale
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
       <form
         className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          setSaved(true);
+          if (!save) {
+            setSaved(true);
+            return;
+          }
+          setBusy(true);
+          const r = await save({ name, primaryColor: color, whatsapp, googleUrl: google, trustpilotUrl: trustpilot, defaultLanguage: language });
+          setBusy(false);
+          setResult(r);
+          if (r.ok) router.refresh();
         }}
-        onChange={() => setSaved(false)}
+        onChange={() => {
+          setSaved(false);
+          setResult(null);
+        }}
       >
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_140px]">
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
             {labels.clinicName}
             <input className={field} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {labels.initials}
-            <input className={field} maxLength={3} value={initials} onChange={(e) => setInitials(e.target.value.toUpperCase())} />
-          </label>
+          {save ? null : (
+            <label className="flex flex-col gap-1.5 text-sm font-semibold">
+              {labels.initials}
+              <input className={field} maxLength={3} value={initials} onChange={(e) => setInitials(e.target.value.toUpperCase())} />
+            </label>
+          )}
         </div>
         <p className="-mt-2 text-xs text-ink-2">{labels.logoHint}</p>
 
@@ -107,10 +136,16 @@ export function BrandEditor({ clinic, locale, labels }: { clinic: Clinic; locale
         </div>
 
         <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
-          <button type="submit" className="rounded-xl bg-ink px-5 py-2.5 font-semibold text-paper">
+          <button type="submit" disabled={busy} className="rounded-xl bg-ink px-5 py-2.5 font-semibold text-paper disabled:opacity-60">
             {labels.save}
           </button>
           {saved && <span className="text-sm text-normal">{labels.saved}</span>}
+          {result?.ok && <span className="text-sm text-normal">{labels.savedLive}</span>}
+          {result && !result.ok && (
+            <span role="alert" className="text-sm text-flag">
+              {result.error === "owner_only" ? labels.ownerOnly : result.error === "invalid" ? labels.invalid : labels.failed}
+            </span>
+          )}
         </div>
       </form>
 

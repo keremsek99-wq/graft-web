@@ -46,6 +46,17 @@ export class SupabaseRepository implements Repository {
     if (error) throw new Error(`patient: ${error.message}`);
     return data ? (toPatient(data) ?? undefined) : undefined;
   }
+
+  async listContentOverrides(): Promise<Record<string, string>> {
+    const supabase = await supabaseServer();
+    const { data, error } = await supabase
+      .from("content_overrides")
+      .select("content_key, language, body")
+      .like("content_key", "phase.%")
+      .returns<{ content_key: string; language: string; body: string }[]>();
+    if (error) throw new Error(`content: ${error.message}`);
+    return Object.fromEntries((data ?? []).map((r) => [`${r.content_key.slice("phase.".length)}.${r.language}`, r.body]));
+  }
 }
 
 /** The signed-in user is not on any clinic's staff list. */

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { SaveResult } from "@/app/[lang]/(panel)/actions";
 import { PHASES, SYMPTOMS, type PhaseKey } from "@/content/phases";
 import { Badge } from "@/components/ui/Badge";
 import type { Locale } from "@/lib/domain/types";
@@ -10,12 +11,26 @@ type CardKey = "do" | "dont" | "normal";
 type Overrides = Record<string, string>;
 const STORAGE_KEY = "graft-demo-content-overrides";
 
-export function ContentEditor({ locale, labels }: { locale: Locale; labels: Dictionary["content"] & { reviewDraft: string } }) {
+export function ContentEditor({
+  locale,
+  labels,
+  initialOverrides,
+  save,
+}: {
+  locale: Locale;
+  labels: Dictionary["content"] & { reviewDraft: string };
+  /** Live mode: the clinic's saved wording, keyed "<phase>.<card>.<language>". */
+  initialOverrides?: Overrides;
+  /** Live mode: saves one card when its field loses focus; `body: null` restores the default. */
+  save?: (input: { phase: string; card: CardKey; language: Locale; body: string | null }) => Promise<SaveResult>;
+}) {
   const [phaseKey, setPhaseKey] = useState<PhaseKey>("shedding");
   const [textLang, setTextLang] = useState<Locale>("en");
-  const [overrides, setOverrides] = useState<Overrides>({});
+  const [overrides, setOverrides] = useState<Overrides>(initialOverrides ?? {});
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    if (save) return;
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate from browser storage after mount
@@ -23,10 +38,18 @@ export function ContentEditor({ locale, labels }: { locale: Locale; labels: Dict
     } catch {
       /* storage unavailable: keep in memory */
     }
-  }, []);
+  }, [save]);
+
+  const store = async (key: string, body: string | null) => {
+    if (!save) return;
+    const [phase, card, language] = key.split(".") as [string, CardKey, Locale];
+    const result = await save({ phase, card, language, body });
+    setFailed(!result.ok);
+  };
 
   const persist = (next: Overrides) => {
     setOverrides(next);
+    if (save) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
@@ -92,6 +115,7 @@ export function ContentEditor({ locale, labels }: { locale: Locale; labels: Dict
                         const next = { ...overrides };
                         delete next[key];
                         persist(next);
+                        void store(key, null);
                       }}
                     >
                       {labels.restore}
@@ -108,6 +132,9 @@ export function ContentEditor({ locale, labels }: { locale: Locale; labels: Dict
                 rows={2}
                 value={value}
                 onChange={(e) => persist({ ...overrides, [key]: e.target.value })}
+                onBlur={() => {
+                  if (isOverride) void store(key, overrides[key]);
+                }}
                 className="resize-y rounded-xl border border-line px-3 py-2 text-[15px] leading-snug"
               />
             </section>
@@ -127,7 +154,8 @@ export function ContentEditor({ locale, labels }: { locale: Locale; labels: Dict
           </ul>
         </section>
         <p className="text-xs text-ink-2">{labels.fixedLine}</p>
-        <p className="text-xs text-ink-2">{labels.demoNote}</p>
+        {failed ? <p role="alert" className="text-sm text-flag">{labels.saveFailed}</p> : null}
+        <p className="text-xs text-ink-2">{save ? labels.liveNote : labels.demoNote}</p>
       </div>
     </div>
   );

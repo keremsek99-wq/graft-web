@@ -15,6 +15,8 @@ export interface Repository {
   getClinic(): Promise<Clinic>;
   listPatients(): Promise<Patient[]>;
   getPatient(id: string): Promise<Patient | undefined>;
+  /** Clinic wording for phase cards, keyed "<phase>.<card>.<language>" as the content editor uses. */
+  listContentOverrides(): Promise<Record<string, string>>;
 }
 
 class FixtureRepository implements Repository {
@@ -35,6 +37,10 @@ class FixtureRepository implements Repository {
 
   async getPatient(id: string) {
     return this.patients.find((p) => p.id === id);
+  }
+
+  async listContentOverrides() {
+    return {};
   }
 }
 

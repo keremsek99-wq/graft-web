@@ -200,6 +200,7 @@ export const en: Dictionary = {
     demoNote: "Demo: changes stay in this browser; phase B writes them to content_overrides.",
     saveFailed: "Couldn't save. Check your connection and edit the field again.",
     liveNote: "Changes save when you leave a field and reach patients' apps next time they open.",
+    fallbackNote: "Once you change a card in one language, patients whose language you haven't written see your text in English (or the language you wrote), never GRAFT's draft.",
   },
   reports: {
     title: "Reports",

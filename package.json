@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "export:guide": "node --experimental-strip-types --no-warnings scripts/export-guide-content.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.0",

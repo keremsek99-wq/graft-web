@@ -197,6 +197,7 @@ export const tr = {
     fixedLine: "App'te her içerik ekranında sabit satır: \"Kliniğinizin talimatı önceliklidir.\"",
     demoNote: "Demo: değişiklikler bu tarayıcıda kalır; Faz B'de content_overrides tablosuna yazılır.",
     saveFailed: "Kaydedilemedi. Bağlantınızı kontrol edip alanı tekrar düzenleyin.",
+    fallbackNote: "Bir kartı tek bir dilde değiştirdiğinizde, yazmadığınız dildeki hastalar GRAFT taslağını değil, sizin metninizi İngilizce (ya da yazdığınız dilde) görür.",
     liveNote: "Değişiklik alandan çıkınca kaydedilir ve hastaların app'ine bir sonraki açılışta gider.",
   },
   reports: {

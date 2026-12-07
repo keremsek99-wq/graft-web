@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import type { SaveResult } from "@/app/[lang]/(panel)/actions";
 import { PHASES, SYMPTOMS, type PhaseKey } from "@/content/phases";
 import { Badge } from "@/components/ui/Badge";
-import type { Locale } from "@/lib/domain/types";
+import { INVITE_LANGUAGES } from "@/content/invite-messages";
+import type { Locale, PatientLanguage } from "@/lib/domain/types";
 import { fmt, type Dictionary } from "@/lib/i18n";
 
 type CardKey = "do" | "dont" | "normal";
@@ -22,10 +23,10 @@ export function ContentEditor({
   /** Live mode: the clinic's saved wording, keyed "<phase>.<card>.<language>". */
   initialOverrides?: Overrides;
   /** Live mode: saves one card when its field loses focus; `body: null` restores the default. */
-  save?: (input: { phase: string; card: CardKey; language: Locale; body: string | null }) => Promise<SaveResult>;
+  save?: (input: { phase: string; card: CardKey; language: PatientLanguage; body: string | null }) => Promise<SaveResult>;
 }) {
   const [phaseKey, setPhaseKey] = useState<PhaseKey>("shedding");
-  const [textLang, setTextLang] = useState<Locale>("en");
+  const [textLang, setTextLang] = useState<PatientLanguage>("en");
   const [overrides, setOverrides] = useState<Overrides>(initialOverrides ?? {});
   const [failed, setFailed] = useState(false);
 
@@ -42,7 +43,7 @@ export function ContentEditor({
 
   const store = async (key: string, body: string | null) => {
     if (!save) return;
-    const [phase, card, language] = key.split(".") as [string, CardKey, Locale];
+    const [phase, card, language] = key.split(".") as [string, CardKey, PatientLanguage];
     const result = await save({ phase, card, language, body });
     setFailed(!result.ok);
   };
@@ -65,7 +66,7 @@ export function ContentEditor({
     <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
       <nav aria-label={labels.phases} className="flex flex-col self-start gap-1 rounded-2xl border border-line bg-surface p-2">
         {PHASES.map((p) => {
-          const edited = (["do", "dont", "normal"] as CardKey[]).some((c) => overrides[`${p.key}.${c}.en`] || overrides[`${p.key}.${c}.tr`]);
+          const edited = Object.keys(overrides).some((k) => k.startsWith(`${p.key}.`));
           return (
             <button
               key={p.key}
@@ -87,9 +88,9 @@ export function ContentEditor({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-serif text-2xl font-medium">{phase.name[locale]}</h2>
           <div role="tablist" className="flex gap-1 rounded-xl bg-line/60 p-1 text-sm">
-            {(["en", "tr"] as Locale[]).map((l) => (
-              <button key={l} role="tab" aria-selected={textLang === l} onClick={() => setTextLang(l)} className={`rounded-lg px-3 py-1.5 uppercase ${textLang === l ? "bg-surface font-semibold" : "text-ink-2"}`}>
-                {l}
+            {INVITE_LANGUAGES.map(({ code, label }) => (
+              <button key={code} role="tab" title={label} aria-selected={textLang === code} onClick={() => setTextLang(code)} className={`rounded-lg px-3 py-1.5 uppercase ${textLang === code ? "bg-surface font-semibold" : "text-ink-2"}`}>
+                {code}
               </button>
             ))}
           </div>
@@ -135,6 +136,7 @@ export function ContentEditor({
                 onBlur={() => {
                   if (isOverride) void store(key, overrides[key]);
                 }}
+                dir={textLang === "ar" ? "rtl" : "ltr"}
                 className="resize-y rounded-xl border border-line px-3 py-2 text-[15px] leading-snug"
               />
             </section>
@@ -154,6 +156,7 @@ export function ContentEditor({
           </ul>
         </section>
         <p className="text-xs text-ink-2">{labels.fixedLine}</p>
+        <p className="text-xs text-ink-2">{labels.fallbackNote}</p>
         {failed ? <p role="alert" className="text-sm text-flag">{labels.saveFailed}</p> : null}
         <p className="text-xs text-ink-2">{save ? labels.liveNote : labels.demoNote}</p>
       </div>

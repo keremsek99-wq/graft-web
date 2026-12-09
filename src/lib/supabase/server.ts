@@ -13,7 +13,7 @@ export async function supabaseServer() {
         try {
           for (const { name, value, options } of list) store.set(name, value, options);
         } catch {
-          // Called from a Server Component, where cookies are read-only. The proxy refreshes the session.
+          // Called from a Server Component, where cookies are read-only. The middleware refreshes the session.
         }
       },
     },

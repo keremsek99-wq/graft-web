@@ -18,4 +18,5 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
+      # next build, then the Cloudflare Workers bundle (OpenNext), as deployed.
+      - run: npx opennextjs-cloudflare build

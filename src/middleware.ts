@@ -3,11 +3,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { IS_LIVE, PANEL_PATH, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
 /**
+ * Edge middleware rather than Next 16's Node.js proxy.ts: the Cloudflare Workers adapter
+ * (OpenNext) supports edge middleware, while its Node.js middleware support is experimental.
+ *
  * Live mode only: keeps the staff session fresh and sends signed-out visitors of
  * panel pages to the sign-in page. Real authorization stays in the database (RLS)
  * and in each server action; this is the first gate, not the only one.
  */
-export async function proxy(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   if (!IS_LIVE) return NextResponse.next();
 
   let response = NextResponse.next({ request });
